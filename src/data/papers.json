@@ -1,0 +1,10 @@
+[
+  {
+    "title": "WTF: The Who to Follow Service at Twitter",
+    "authors": "Pankaj Gupta, Ashish Goel, Jimmy Lin, Aneesh Sharma, Dong Wang, and Reza Zadeh",
+    "venue": "WWW",
+    "year": 2013,
+    "summary": "Describes how Twitter built its account recommendation service using an in-memory graph and evaluated algorithms for suggesting whom to follow.",
+    "url": "https://stanford.edu/~rezab/papers/wtf_overview.pdf"
+  }
+]

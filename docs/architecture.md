@@ -168,7 +168,7 @@ Cloudflare Access protects preview deployments and is the only authentication pa
 - **Portal and stream:** Readers use sections and topics to navigate the portal. `/recent/` is the stream and lists all entries by last significant revision (`updated ?? created`), newest first. RSS announces only new entries. An update to an entry does not send it to feed readers again.
 - **Redirect policy:** A published URL must not return 404. If you rename or remove an entry, add a 301 line to `public/_redirects` in the same PR. The schema rejects a slug that a redirect already uses. `_redirects` rules have priority over a page at the same path ([redirects](https://developers.cloudflare.com/workers/static-assets/redirects/)). CI fails if a live sitemap URL disappears without a redirect.
 - **Alternatives:** A chronological blog with tags gives dates priority over topics and has no section for short notes. A collection per section at `/playbooks/<slug>/` changes the URL when an entry moves. A graph view or hover previews require client JavaScript on each entry, which exceeds the 0 KB target. Wikilinks are another alternative .
-- **Effects:** One flat URL space has 11 reserved names. Schema errors must cause build failure and identify the field or slug. The helpers in `site.ts` and `lib/portal.ts` replace a portal plugin. One table gives the project's interpretation of each section.
+- **Effects:** Standalone pages, build folders, and section routes reserve names in one flat URL space. Schema errors must cause build failure and identify the field or slug. The helpers in `site.ts` and `lib/portal.ts` replace a portal plugin. One table gives the project's interpretation of each section.
 - **Review conditions:** More than approximately 40 topics: put them in groups. A sixth section: add one row to `SECTIONS`. A second author: add `authors`. More than 2,000 redirects: review the `_redirects` limit ([limits](https://developers.cloudflare.com/workers/platform/limits/#static-assets)).
 
 ### ADR-3: Markdown only, no MDX
@@ -239,7 +239,7 @@ import { SECTIONS, SECTION_IDS } from './site';
 
 // All entries use /<slug>/. These routes and build folders share the same flat URL space.
 // Kebab-case excludes file names such as rss.xml.
-const ROUTES = ['404', 'books', 'pagefind', 'recent', 'search', 'series', 'topics'];
+const ROUTES = ['404', 'books', 'pagefind', 'papers', 'recent', 'search', 'series', 'topics'];
 const RESERVED = [...ROUTES, ...Object.values(SECTIONS).map((s) => s.path)];
 // Do not reuse a retired slug. A _redirects rule has priority over a page at the same path.
 const RETIRED =

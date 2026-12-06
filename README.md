@@ -63,6 +63,10 @@ Set the GitHub repository variable `SITE_URL` to the confirmed production URL. C
 
 Configure Workers Builds and Cloudflare Access using architecture §9–10. Production excludes drafts. Branch builds use `SHOW_DRAFTS=true` and put `noindex` on every HTML page; verify Access protection before publishing drafts. No deployment was performed as part of implementation. Use the dashboard-managed workflow described in the architecture.
 
+## Paper Shelf
+
+`/papers/` is a standalone shelf for technical whitepapers and research papers. It appears in the main navigation and the homepage sidebar. Edit `src/data/papers.json` to add or reorder papers, then rebuild. Each item has a title, authors, publication venue and year, a short summary, and a link to the original publication. The homepage shows the first three papers in file order.
+
 ## Bookshelf
 
 `/books/` displays the read books imported from `src/data/goodreads_library_export.csv`, linked from the main navigation. `src/data/books.json` is generated from that CSV when starting development or building. The source profile is `GOODREADS_PROFILE` in `src/site.ts`. The page uses CSS book jackets, personal ratings, and finished dates; it makes no third-party requests and adds no JavaScript.

@@ -70,7 +70,16 @@ const path = Astro.url.pathname;
               href="/books/"
               aria-current={path === '/books/' ? 'page' : undefined}
             >
-              Books
+              Book Shelf
+            </a>
+          </li>
+          <li>
+            <a
+              class="site-header__link"
+              href="/papers/"
+              aria-current={path === '/papers/' ? 'page' : undefined}
+            >
+              Paper Shelf
             </a>
           </li>
           <li class="site-header__search">

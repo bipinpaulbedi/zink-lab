@@ -4,6 +4,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import EntryCard from '../components/portal/EntryCard.astro';
 import BookCard from '../components/BookCard.astro';
 import shelf from '../data/books.json';
+import papers from '../data/papers.json';
 import { byUpdated, entryUrl, getPortal, lastUpdated } from '../lib/portal';
 import { SECTIONS } from '../site';
 const portal = (await getPortal()).sort(byUpdated);
@@ -165,6 +166,25 @@ const evergreens = portal
     </a>
   </aside>
   <Fragment slot="sidebar">
+    {papers.length > 0 && (
+      <section class="reading-preview" aria-labelledby="home-paper-shelf">
+        <div class="reading-preview__heading">
+          <h2 class="reading-preview__title" id="home-paper-shelf">
+            From the paper shelf
+          </h2>
+          <a class="section-heading__link" href="/papers/">
+            View all papers <span aria-hidden="true">→</span>
+          </a>
+        </div>
+        <ul class="reading-preview__grid">
+          {papers.slice(0, 3).map((paper) => (
+            <li>
+              <a href={paper.url}>{paper.title}</a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
     {shelf.books.length > 0 && (
       <section class="reading-preview" aria-labelledby="home-bookshelf">
         <div class="reading-preview__heading">

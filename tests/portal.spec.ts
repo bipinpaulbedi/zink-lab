@@ -24,6 +24,7 @@ const routes = [
   '/vault/',
   '/topics/',
   '/books/',
+  '/papers/',
   '/topics/e2e-astro/',
   '/series/e2e-series/',
   '/recent/',
@@ -167,12 +168,11 @@ test('bookshelf navigation, personal ratings and optional dates', async ({
   page,
 }) => {
   await page.goto('/');
-  const preview = page.getByRole('region', { name: 'From the bookshelf' });
+  const preview = page
+    .locator('.site-body__sidebar')
+    .getByRole('region', { name: 'From the bookshelf' });
   await expect(preview.locator('.book')).toHaveCount(3);
   await expect(page.locator('main .reading-preview')).toHaveCount(0);
-  await expect(
-    page.locator('.site-body__sidebar .reading-preview'),
-  ).toHaveCount(1);
   await expect(
     preview.getByRole('link', { name: 'View all 3 books' }),
   ).toHaveAttribute('href', '/books/');
@@ -181,8 +181,9 @@ test('bookshelf navigation, personal ratings and optional dates', async ({
   ).toHaveAttribute('href', 'https://www.goodreads.com/book/show/1');
   const link = page
     .getByRole('navigation', { name: 'Primary', exact: true })
-    .getByRole('link', { name: 'Books', exact: true });
+    .getByRole('link', { name: 'Book Shelf', exact: true });
   await link.click();
+  await expect(page).toHaveURL('/books/');
   await expect(link).toHaveAttribute('aria-current', 'page');
   await expect(page.locator('.book')).toHaveCount(3);
   await expect(
@@ -199,9 +200,9 @@ test('bookshelf navigation, personal ratings and optional dates', async ({
         const sidebar = (await page
           .locator('.site-body__sidebar')
           .boundingBox())!;
-        const preview = (await page.locator('.reading-preview').boundingBox())!;
-        expect(preview.x).toBeGreaterThanOrEqual(sidebar.x);
-        expect(preview.x + preview.width).toBeLessThanOrEqual(
+        const previewBounds = (await preview.boundingBox())!;
+        expect(previewBounds.x).toBeGreaterThanOrEqual(sidebar.x);
+        expect(previewBounds.x + previewBounds.width).toBeLessThanOrEqual(
           sidebar.x + sidebar.width + 1,
         );
       }
@@ -525,12 +526,28 @@ test('native navigation and video fallback work without JavaScript', async ({
   await context.close();
 });
 
+test('Paper Shelf is reachable from the primary navigation', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const link = page
+    .getByRole('navigation', { name: 'Primary', exact: true })
+    .getByRole('link', { name: 'Paper Shelf', exact: true });
+  await link.click();
+  await expect(page).toHaveURL('/papers/');
+  await expect(link).toHaveAttribute('aria-current', 'page');
+  await expect(
+    page.getByRole('heading', { name: 'Paper Shelf', level: 1 }),
+  ).toBeVisible();
+});
+
 test('narrow viewport and reduced motion remain usable', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   for (const route of [
     '/',
     '/books/',
+    '/papers/',
     '/static-hosting-reference/',
     '/search/',
   ]) {

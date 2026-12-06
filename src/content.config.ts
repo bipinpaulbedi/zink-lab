@@ -11,6 +11,7 @@ const ROUTES = [
   '404',
   'books',
   'pagefind',
+  'papers',
   'recent',
   'search',
   'series',

@@ -1,0 +1,87 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import papers from '../data/papers.json';
+---
+
+<BaseLayout
+  title="Paper Shelf"
+  description="A collection of technical whitepapers and research papers."
+>
+  <header class="page-intro">
+    <h1>Paper Shelf</h1>
+    <p class="lede">
+      Recommended technical whitepapers and research on how systems are built.
+    </p>
+  </header>
+
+  <section aria-labelledby="papers">
+    <div class="section-heading paper-shelf__heading">
+      <h2 id="papers" class="section-heading__title">
+        On the shelf
+      </h2>
+      {papers.length > 0 && (
+        <span class="u-small">
+          {papers.length} {papers.length === 1 ? 'paper' : 'papers'}
+        </span>
+      )}
+    </div>
+    {papers.length ? (
+      <ul class="paper-shelf__grid">
+        {papers.map((paper) => (
+          <li class="paper-shelf__paper">
+            <p class="paper-shelf__meta u-small">
+              {paper.venue} · {paper.year}
+            </p>
+            <h3 class="paper-shelf__title">
+              <a href={paper.url}>{paper.title}</a>
+            </h3>
+            <p class="paper-shelf__meta u-small">{paper.authors}</p>
+            <p class="paper-shelf__summary">{paper.summary}</p>
+          </li>
+        ))}
+      </ul>
+    ) : (
+      <p class="empty-state">The Paper Shelf is empty.</p>
+    )}
+  </section>
+</BaseLayout>
+
+<style>
+  @import '../styles/layers.css';
+
+  @layer components {
+    .paper-shelf__heading {
+      border-block-end: 1px solid var(--line);
+      padding-block-end: var(--space-2);
+    }
+    .paper-shelf__grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+      gap: var(--space-3);
+      list-style: none;
+      padding: 0;
+      margin-block: var(--space-4);
+    }
+    .paper-shelf__paper {
+      padding: var(--space-3);
+      border: 1px solid var(--line);
+      border-inline-start: 6px double var(--line);
+      background: var(--panel);
+      overflow-wrap: anywhere;
+    }
+    .paper-shelf__paper:nth-child(even) {
+      background: var(--surface);
+    }
+    .paper-shelf__meta {
+      margin: 0;
+      color: var(--muted);
+    }
+    .paper-shelf__title {
+      margin-block: var(--space-2) var(--space-1);
+      font: 1.4rem/1.2 var(--font-editorial);
+    }
+    .paper-shelf__summary {
+      margin-block: var(--space-2) 0;
+    }
+  }
+</style>
