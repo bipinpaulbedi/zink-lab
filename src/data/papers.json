@@ -6,5 +6,21 @@
     "year": 2013,
     "summary": "Describes how Twitter built its account recommendation service using an in-memory graph and evaluated algorithms for suggesting whom to follow.",
     "url": "https://stanford.edu/~rezab/papers/wtf_overview.pdf"
+  },
+  {
+    "title": "FoundationDB: A Distributed Unbundled Transactional Key Value Store",
+    "authors": "Jingyu Zhou et al.",
+    "venue": "SIGMOD",
+    "year": 2021,
+    "summary": "Describes how FoundationDB separates transaction management from storage and uses deterministic simulation to test its behavior under faults.",
+    "url": "https://www.foundationdb.org/files/fdb-paper.pdf"
+  },
+  {
+    "title": "Paxos vs Raft: Have we reached consensus on distributed consensus?",
+    "authors": "Heidi Howard and Richard Mortier",
+    "venue": "PaPoC",
+    "year": 2020,
+    "summary": "Describes Paxos using Raft’s terminology and explains how their approaches to leader election differ in when and how they bring a leader’s log up to date.",
+    "url": "https://arxiv.org/abs/2004.05074"
   }
 ]
