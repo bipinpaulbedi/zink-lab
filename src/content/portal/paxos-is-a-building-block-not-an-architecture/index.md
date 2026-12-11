@@ -16,7 +16,7 @@ Snowflake stores its critical metadata in FoundationDB, which provides strict se
 
 The key point is that Paxos and Raft are building blocks rather than architectures. The real engineering problem is figuring out where you need consensus, what state you need to agree on, and how you'll handle failures.
 
-We'll look at this in three different systems: FoundationDB has consensus off the hot path, Snowflake has its own set of ownership rules, and Cloudflare have given up on the stable leader entirely.
+We'll look at this in three different systems: FoundationDB has consensus off the hot path, Snowflake has its own set of ownership rules, and Cloudflare can make progress without a stable leader.
 
 ## About the algorithm
 
@@ -65,7 +65,7 @@ If the timeout is too short, we end up with a cluster of nodes all going off and
 
 Paxos and Raft are almost always presented as competing protocols, but they're pretty much the same. In 2020, Heidi Howard and Richard Mortier published [a simplified version of Paxos using Raft terminology](https://arxiv.org/abs/2004.05074) and made a very clear comparison between Raft and a particular variant of Multi-Paxos that maintains a contiguous log. The key difference in that variant is how the leader is elected and how the new leader brings the log up to date.
 
-In Multi-Paxos, any server can become the leader. It may well have nothing at all. To propose anything new, it has to catch up. The promises it gets in Phase 1 will contain the entries each acceptor has accepted for each slot that a promise reports; the new leader must repropose the value accepted with the highest ballot. The slots that are not constrained by any promise are free for new commands. Entries flow to the leader:
+In Multi-Paxos, any server can become the leader. It may well have nothing at all. It runs Phase 1 to learn which values it must preserve in the slots it plans to lead. The promises it gets in Phase 1 will contain the entries each acceptor has accepted for each slot that a promise reports; the new leader must repropose the value accepted with the highest ballot. The slots that are not constrained by any promise are free for new commands. Entries flow to the leader:
 
 ```text
 procedure become_leader():
@@ -162,7 +162,7 @@ In normal operation, both algorithms have the same communication cost. With a st
 
 When the cluster is idle, Raft's leader still sends heartbeats. Paxos leaves that to the implementation.
 
-The key difference is during a leader change. The new Paxos leader gathers all entries already accepted via promise messages, then runs another round of accepts for the slots that haven't yet been accepted. The new Raft leader does the vote exchange (there's no exchange of log entries during the election) and then catches up the followers that are behind.
+The key difference is during a leader change. The new Paxos leader gathers all entries already accepted via promise messages, then runs another round of accepts for the slots whose chosen status is unresolved. The new Raft leader does the vote exchange (there's no exchange of log entries during the election) and then catches up the followers that are behind.
 
 Raft and Paxos maintain their logs very differently. Raft commits entries in order with no gaps. If two logs have the same entry at the same index and term, then all the entries before that point must be identical. That's why on_append_entries only needs to do one consistency check to see if there's a divergence.
 
@@ -188,7 +188,7 @@ function commit(tx):
     // 2. Isolation: did anything this transaction read change after its read version?
     if resolvers.has_conflict(tx.read_version, tx.read_ranges, tx.write_ranges, version):
         return CONFLICT                     // the client's run_transaction loop retries
-    // 3. Durability: every log replica assigned to these records has a vote.
+    // 3. Durability: every assigned log replica must confirm durable persistence
     entry ← (epoch, prev_version, version, tx.mutations)
     if append_to_all(log_replicas_for(entry), entry):
         return COMMITTED(version)
@@ -237,7 +237,7 @@ The paper reports a median reconfiguration time of 3.08 seconds. The benefit is 
 
 From the client's point of view, a transaction conflict and a recovery failure are both handled the same way: back off and retry. The run_transaction loop is what deals with both of those, so the transaction body itself must be idempotent. Internally, commit treats the two as different outcomes. There's one other outcome that we have to be careful about: commit_unknown_result, which means the commit may have already succeeded. An automatic retry in that case could then reapply the transaction's effects twice. A transaction which is not naturally idempotent will therefore have to check that it hasn't already written the data before reapplying.
 
-FoundationDB addresses geographical distance by ensuring each commit is durable in the primary datacentre and a satellite datacentre in the same region. The writes don't have to wait for the replication to go all the way around the world. The satellite catches up asynchronously. If the primary datacentre goes away, then a surviving, up-to-date satellite can provide the missing log, and we can recover with no data loss at all. The guarantee is a little more limited than that may appear. If the primary datacentre and all its satellites are lost at the same time, the asynchronous secondary region may be behind, and a forced failover to it can lose recent commits that never reached it. Within those constraints, it keeps write latency extremely low without compromising durability.
+FoundationDB addresses geographical distance by ensuring each commit is durable in the primary datacentre and a satellite datacentre in the same region. The writes don't have to wait for the replication to go all the way around the world. The remote secondary region catches up asynchronously. If the primary datacentre goes away, then a surviving, up-to-date satellite can provide the missing log, and we can recover with no data loss at all. The guarantee is a little more limited than that may appear. If the primary datacentre and all its satellites are lost at the same time, the asynchronous secondary region may be behind, and a forced failover to it can lose recent commits that never reached it. Within those constraints, it keeps write latency extremely low without compromising durability.
 
 FoundationDB relies on deterministic simulation testing to validate this design. You can simulate the entire cluster (the network, the disks, and the clocks) in a single process, inject the faults, and get the same failure. Paxos provides a solid foundation, and the simulation tests the correctness of everything built on top of it.
 
@@ -273,7 +273,7 @@ function as_of(table, v):
 ```
 The transaction contains the names of the partition files (no actual data). They are written to object storage first and are not altered.
 
-For the tables, Snowflake doesn't need consensus across petabytes of data. It uses FoundationDB to get consensus on the relatively small amount of metadata that describes the data. The data itself, once it's written, doesn't change, so it only needs to be stored reliably. Snowflake's [2026 engineering post](https://www.snowflake.com/en/engineering-blog/snowflake-distributed-query-execution-anchors/) names FoundationDB as its metadata store, but also points out that strict consistency on its own doesn't solve the problem.
+For the tables, Snowflake doesn't need consensus across petabytes of data. It uses FoundationDB transactions to maintain the relatively small amount of metadata that describes the data. The data itself, once it's written, doesn't change, so it only needs to be stored reliably. Snowflake's [2026 engineering post](https://www.snowflake.com/en/engineering-blog/snowflake-distributed-query-execution-anchors/) names FoundationDB as its metadata store, but also points out that strict consistency on its own doesn't solve the problem.
 
 ### Execution Anchors: locking without relying on clocks
 
@@ -367,7 +367,7 @@ procedure on_client_request(cmd):
 ```
 Meerkat moves the delay to the client - rather than the replicas just sitting around waiting after the broadcast, it's the client that gets delayed when it issues the request to the other replicas.
 
-In Raft, a timeout triggers a leader election, which can fail and take the whole thing down with it. In QuePaxa, a timeout results in another proposal. If the leader was just slow, then the only cost is that you've done a bit more work. The hedge delay is a tuning knob: lowering it reacts faster to leader trouble, but costs extra bandwidth and can slow decisions because more proposers compete.
+In Raft, a timeout triggers a leader election, which can fail and take the whole thing down with it. In QuePaxa, a timeout results in another proposal. If the leader was just slow, the hedge delay is a tuning knob: lowering it reacts faster to leader trouble, but costs extra bandwidth and can slow decisions because more proposers compete.
 
 The second is convergence. In classic Paxos, competing proposers can block each other forever. QuePaxa avoids that by giving each proposal a random priority and having proposers adopt the highest-priority proposal they've seen.
 ```text
@@ -389,7 +389,7 @@ This is just the convergence bit. Safety is still based on overlapping majoritie
 
 Cloudflare's results show that when the leader's proposal reaches a majority first in the first round, a decision takes one round trip. Otherwise the slower path takes three round trips, and possibly more rounds. When Cloudflare experienced a leader failure, the decision rate dropped to about 65% of normal, and slow-path throughput could fall to a third or less. Even so, the system kept working. QuePaxa is still less tested than Raft or Paxos, and Cloudflare is formally verifying their implementation.
 
-FoundationDB and QuePaxa handle failures in different ways. FoundationDB is designed for low latency and writes to all log replicas for a record. When a failure happens, it pauses briefly to recover, assuming failures are rare and recovery is fast. QuePaxa works across continents with varying latencies. Normally, the leader makes decisions in one round trip. If the leader is slow or fails, the system continues without it, though performance drops. QuePaxa assumes slow leaders are common and values making progress over finishing in a single round trip.
+FoundationDB and QuePaxa handle failures in different ways. FoundationDB is designed for low latency and writes to all log replicas for a record. When a failure happens, it pauses briefly to recover, assuming failures are rare and recovery is fast. QuePaxa works across continents with varying latencies. Normally, the leader makes decisions in one round trip. If the leader is slow or fails, the system continues without it, though performance drops. QuePaxa is designed to keep making progress when leaders are slow or unavailable and values making progress over finishing in a single round trip.
 
 ## Key lessons
 
