@@ -214,7 +214,7 @@ function append_to_all(logs, entry):
 ```
 Durability is the same in both: a committed record sits on f+1 copies. The difference is write availability. To keep committing with one replica down, Raft needs three voters; FoundationDB keeps each record on two log replicas but pauses to reconfigure when one fails. To tolerate two failures, Raft needs 5 voters; FoundationDB keeps 3 copies. Even Raft pauses writes when its leader fails, until an election completes. The coordinators still need a majority, but they only store a few kilobytes of configuration rather than the full write stream. That reduces the hardware cost and write amplification on every commit.
 
-What happens when a process in the transaction system (e.g. a log server) fails? append_to_all returns false, commit returns EPOCH_ENDED, and FoundationDB just stops processing writes. The ClusterController then selects a new Sequencer, locks the old logs, recovers the committed records from the old log, picks up the new proxies, resolvers, and logs, and only then publishes the new configuration as a new epoch. A storage server failure is a completely different case. There's no recovery in the case of a storage server failure, and the data distribution moves the data off that server to the others.
+What happens when a process in the transaction system (e.g. a log server) fails? append_to_all returns false, commit returns EPOCH_ENDED, and FoundationDB just stops processing writes.The ClusterController recruits a new Sequencer. The Sequencer locks the old logs, establishes a safe recovery point, recruits the new proxies, resolvers and logs, and only then publishes the new configuration, as a new epoch, through the Coordinators. A storage server failure is a completely different case. There's no recovery in the case of a storage server failure, and the data distribution moves the data off that server to the others.
 
 ```text
 procedure recover():                                    // runs on the new Sequencer
@@ -252,6 +252,7 @@ For standard analytical tables, the customer data is stored in cloud object stor
 Metadata is a very small proportion of the total data volume, yet it underpins pretty much every major Snowflake feature. It's the metadata that contains the query history and execution statistics; it's the metadata that contains the micro-partitioning information for each table version; it's the metadata that enables Time Travel (historical metadata is stored). Locking is handled by FoundationDB, which notifies any entries waiting on a key when that key changes. Data Sharing within a region is also metadata-driven: metadata references let a consumer access shared data without a copy. Sharing across regions or clouds replicates the data into the target region first.
 
 ```text
+// Illustrative only: Snowflake doesn't publish its key layout or transaction payload.
 // Key ("tbl", table_id, "ver", version) → the micro-partition files in that version.
 // Versions are immutable and are never overwritten. Previous versions remain until retention expires.
 // An insert (i.e. one that creates new files) is one small transaction.
@@ -271,7 +272,7 @@ function as_of(table, v):
     in transaction tx:
         return tx.get_last_in_range(("tbl", table, "ver", 0), ("tbl", table, "ver", v + 1))
 ```
-The transaction contains the names of the partition files (no actual data). They are written to object storage first and are not altered.
+Snowflake tracks which micro-partitions belong to each table version. The table rows live in micro-partition files in object storage, which are written first and never altered.
 
 For the tables, Snowflake doesn't need consensus across petabytes of data. It uses FoundationDB transactions to maintain the relatively small amount of metadata that describes the data. The data itself, once it's written, doesn't change, so it only needs to be stored reliably. Snowflake's [2026 engineering post](https://www.snowflake.com/en/engineering-blog/snowflake-distributed-query-execution-anchors/) names FoundationDB as its metadata store, but also points out that strict consistency on its own doesn't solve the problem.
 
@@ -342,7 +343,7 @@ Consensus is all about a single shared record. The system on top has to decide w
 
 FoundationDB and Snowflake both run in the cloud in regions that are effectively fast and where outages are fairly easy to deal with. Cloudflare's situation is quite different. In 2026, they announced Meerkat (an experimental consensus service that maintains a replicated log across continents). In November, they published their reasoning for choosing [QuePaxa over Raft, Multi-Paxos and Viewstamped Replication](https://blog.cloudflare.com/choosing-quepaxa/).
 
-Cloudflare points to the same election-timeout problem we saw with Paxos and Raft. It's very hard to tell globally whether a leader is slow or dead. No election timeout is going to work in all cases. With a leader-based protocol, you end up hanging through the election process trying to find a new leader, and the competing candidates can, in fact, block the election even after the first failure has gone away. They cite a partial network switch failure in 2020 where the switch itself was back up in minutes; the incident lasted about six hours, during which a consensus-backed dashboard was 80 times slower and the system couldn't accept writes.
+Cloudflare points to the same election-timeout problem we saw with Paxos and Raft. It's very hard to tell globally whether a leader is slow or dead. No election timeout is going to work in all cases. With a leader-based protocol, you end up hanging through the election process trying to find a new leader, and the competing candidates can, in fact, block the election even after the first failure has gone away. They cite a partial network switch failure in 2020 where the switch itself was back up in minutes; the incident lasted six hours and 33 minutes, during which the dashboard was at times up to 80 times slower than usual. The etcd cluster was read-only until the switch recovered, about six minutes after it failed; a database replica rebuild caused the long tail.
 
 This is the third cost: the system was safe but made very little headway.
 
