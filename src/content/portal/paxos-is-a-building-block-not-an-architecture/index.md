@@ -22,7 +22,7 @@ We'll look at this in three different systems: FoundationDB has consensus off th
 
 Consensus gets a group of servers to agree on a value (even if some of them go down). Single-decree Paxos does this for a single value. Multi-Paxos runs a sequence of these instances (one per log slot) to create a replicated log. Raft does the same thing but is designed to be a lot easier for engineers to understand and implement.
 
-Classic Paxos is founded on a very simple observation: in a group of 2f+1 servers, any two majorities must have at least one server in common. The mere fact of that overlap is not sufficient. It's only when you combine that with the acceptor's promise rule and the proposer's value selection rule (as described below) that you get the property of preserving previous decisions and ensuring that any future decision doesn't contradict a previous one. Majorities are the classic choice, but not the only one. There are variants (e.g. Flexible Paxos [Flexible Paxos](https://arxiv.org/abs/1608.06696)) which demonstrate that all you actually need is for the Phase 1 and Phase 2 quorums to overlap.
+Classic Paxos is founded on a very simple observation: in a group of 2f+1 servers, any two majorities must have at least one server in common. The mere fact of that overlap is not sufficient. It's only when you combine that with the acceptor's promise rule and the proposer's value selection rule that you get the property of preserving previous decisions and ensuring that any future decision doesn't contradict a previous one. Majorities are the classic choice, but not the only one. There are variants (e.g. Flexible Paxos [Flexible Paxos](https://arxiv.org/abs/1608.06696)) which demonstrate that all you actually need is for the Phase 1 and Phase 2 quorums to overlap.
 
 The acceptor enforces this guarantee with simple logic: it processes a request, updates its state, and returns a reply:
 
@@ -249,8 +249,6 @@ This diagram sums it up absolutely: recovery is driven through the control plane
 For standard analytical tables, the customer data is stored in cloud object storage as immutable files (micro-partitions). Object storage is fantastically cheap and fantastically reliable, but it doesn't know which file is which in terms of a table or who has the lock on it. That metadata has to be correct, so Snowflake has used FoundationDB to manage it since 2014 (hybrid tables are the exception, since FoundationDB underpins their storage too).
 
 Metadata is a very small proportion of the total data volume, yet it underpins pretty much every major Snowflake feature. It's the metadata that contains the query history and execution statistics; it's the metadata that contains the micro-partitioning information for each table version; it's the metadata that enables Time Travel (historical metadata is stored). Locking is handled by FoundationDB, which notifies any entries waiting on a key when that key changes. Data Sharing is also entirely metadata-driven: metadata references allow a user to access shared data without creating a copy.
-
-The diagram below is purely illustrative and not Snowflake's actual schema, but it demonstrates that the pattern works extremely well with FoundationDB.
 
 ```text
 // Key ("tbl", table_id, "ver", version) → the micro-partition files in that version.
