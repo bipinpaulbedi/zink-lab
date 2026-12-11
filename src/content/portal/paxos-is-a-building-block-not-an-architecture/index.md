@@ -3,7 +3,7 @@ type: concept
 title: "Paxos is a building block, not an architecture"
 description: "Design principles, trade-offs and practical applications in the construction of reliable and resilient distributed systems."
 stage: evolving
-created: 2026-12-11
+created: 2026-12-06
 updated: 2026-12-11
 topics: [technology]
 ---
@@ -173,9 +173,9 @@ Both Raft and Paxos are crash-only protocols. They assume a server is either wor
 
 ## How FoundationDB uses Paxos
 
-The FoundationDB paper at SIGMOD 2021 describes an unbundled architecture where the control plane and data plane are completely separate. They're each a separate set of processes that can fail and recover independently.
+The FoundationDB paper at SIGMOD 2021 describes an unbundled architecture where the control plane and data plane are completely separate. They're each separate sets of processes that can fail and recover independently.
 
-FoundationDB useFoundationDB uses Paxos exclusively in the control plane (for coordination and configuration). A small number of servers (the Coordinators) use Active Disk Paxos to maintain the key configuration (i.e. which servers are the current transaction log servers) and to elect a single ClusterController. The ClusterController then monitors the cluster and brings in the Sequencer, who in turn brings in the proxies, resolvers and log servers that make up the transaction system. It is in the data plane. A commit passes through it like this:
+FoundationDB uses Paxos exclusively in the control plane (for coordination and configuration). A small number of servers (the Coordinators) use Active Disk Paxos to maintain the key configuration (i.e. which servers are the current transaction log servers) and to elect a single ClusterController. The ClusterController then monitors the cluster and brings in the Sequencer, who in turn brings in the proxies, resolvers and log servers that make up the transaction system. It is in the data plane. A commit passes through it like this:
 
 ```text
 // Illustrative outcomes: COMMITTED (version), CONFLICT or EPOCH_ENDED
@@ -220,7 +220,7 @@ procedure recover():                                    // runs on the new Seque
     // Lock the reachable old logs so that no proxy from the old epoch can commit.
     survivors ← lock_reachable_logs(old.logs, new_epoch)
     // Each acknowledged commit reached all f+1 replicas assigned to its records, so with
-    // at most f failures, every record survives somewhere. A single survivor holds only.
+    // at most f failures, every record survives somewhere. A single survivor holds only
     // the records assigned to it: rebuilding the full log could take several survivors.
     recovery_version ← choose_recovery_version(survivors)  // exact rule: see the paper
     next ← recruit_transaction_system(new_epoch, recovery_version)
@@ -388,13 +388,13 @@ function run_round(round, my_value):
 ```
 This is just the convergence bit. Safety is still based on overlapping majorities and the protocol's decision rules, which together ensure that two different values cannot be decided.
 
-Cloudflare's results show that with the leader you have a single round trip to make your decision. Without the leader, you're forced to take the slowest path, and that takes three round trips, and more rounds are possible. In the Cloudflare leader-failure case, the decision rate dropped to around 65% of baseline, and momentary slow-path throughput could drop to a third or less. It still managed to get on. QuePaxa is still less proven than Raft or Paxos, and Cloudflare are formally verifying their implementation.
+Cloudflare's results show that with a leader, you only need one round trip to make a decision. Without a leader, you have to use the slowest path, which takes three round trips or more. When Cloudflare experienced a leader failure, the decision rate dropped to about 65% of normal, and slow-path throughput could fall to a third or less. Even so, the system kept working. QuePaxa is still less tested than Raft or Paxos, and Cloudflare is formally verifying their implementation.
 
-FoundationDB and QuePaxa deal with failures in very different ways. FoundationDB is a low-latency system and will write to all log replicas assigned to a record. It pauses briefly to recover when a failure occurs. It assumes failures are rare and recovery is quick. QuePaxa operates across many continents with very different latencies. The leader will normally make its decision in a single round trip. If the leader becomes slow or fails, the system will carry on without it (at reduced performance). It assumes slow leaders are the rule and that it's more important that you make progress than that you do it in a single round trip.
+FoundationDB and QuePaxa handle failures in different ways. FoundationDB is designed for low latency and writes to all log replicas for a record. When a failure happens, it pauses briefly to recover, assuming failures are rare and recovery is fast. QuePaxa works across continents with varying latencies. Normally, the leader makes decisions in one round trip. If the leader is slow or fails, the system continues without it, though performance drops. QuePaxa assumes slow leaders are common and values making progress over finishing in a single round trip.
 
 ## Key lessons
 
-These branchesgive use six practical lessons for anyone designing distributed systems who have looked at Paxos and Raft.
+These examples give us six practical lessons for anyone designing distributed systems who has studied Paxos and Raft.
 
 Firstly, protect just the critical state that governs the rest of the system. FoundationDB uses Paxos for configuration rather than for data. Snowflake enforces strict consistency on its metadata rather than on the petabytes of data.
 
