@@ -107,7 +107,7 @@ try {
     mkdirSync(folder, { recursive: true });
     writeFileSync(
       join(folder, 'index.md'),
-      `---\ntype: ${type}\ntitle: ${title}\ndescription: An isolated browser fixture for checking navigation and static portal features.\nstage: abstract\ncreated: 2026-10-21\ntopics: [e2e-astro, e2e-cloudflare]\n${extra}\n---\n\n## First heading\n\n${body}\n\n## Second heading\n\nMore verification text.\n`,
+      `---\ntype: ${type}\ntitle: ${title}\ndescription: An isolated browser fixture for checking navigation and static portal features.\nstage: abstract\ncreated: 2026-10-21\ntopics: [e2e-astro, e2e-cloudflare]\n${extra}\n---\n\n## First heading\n\n${body}\n\n## Second heading\n\nShared search term: sectionfilterfixture.\n`,
     );
   }
   const build = spawnSync('npm', ['run', 'build'], {

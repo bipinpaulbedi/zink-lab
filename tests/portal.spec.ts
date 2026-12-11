@@ -280,27 +280,24 @@ test('search returns entries and filters by section, stage and topic', async ({
   await expect(page.locator('pagefind-summary')).toContainText(/no results/i);
 });
 
-for (const { label, path, entry, title, query } of [
+for (const { label, path, entry, title } of [
   {
     label: 'Concepts',
     path: '/concepts/',
     entry: '/revisit-the-assumptions/',
     title: 'Revisit the assumptions, not just the code',
-    query: 'assumptions',
   },
   {
     label: 'Miscellaneous',
     path: '/miscellaneous/',
     entry: '/content-can-move-urls-can-stay/',
     title: 'Content can move. Its URL can stay.',
-    query: 'stable',
   },
   {
     label: 'Notes',
     path: '/notes/',
     entry: '/a-place-for-unfinished-ideas/',
     title: 'A place for unfinished ideas',
-    query: 'unfinished',
   },
 ] as const) {
   test(`${label} navigation, entry labels and search filters stay connected`, async ({
@@ -332,12 +329,13 @@ for (const { label, path, entry, title, query } of [
       page.locator('[data-pagefind-filter="section"]'),
     ).toHaveAttribute('href', path);
     await page.goto('/search/');
-    await page.getByRole('searchbox').fill(query);
-    await expect(page.locator('pagefind-results a').first()).toBeVisible();
+    const summary = page.locator('pagefind-summary');
+    await page.getByRole('searchbox').fill('sectionfilterfixture');
+    await expect(summary).toContainText(/^\d+ results\b/);
     await page.getByRole('combobox', { name: 'Section' }).click();
     await page.getByRole('option', { name: new RegExp(`^${label},`) }).click();
     await page.getByRole('heading', { level: 1 }).click();
-    await expect(page.locator('pagefind-summary')).toContainText(/^1 result\b/);
+    await expect(summary).toContainText(/^1 result\b/);
     await expect(
       page.locator(`pagefind-results a[href="${entry}"]`),
     ).toHaveCount(1);
@@ -442,7 +440,7 @@ test('copy code and activate video only on request', async ({ page }) => {
     activated = true;
     return route.fulfill({
       status: 200,
-      body: '<html><body>Player test</body></html>',
+      body: '<html lang="en"><body>Player test</body></html>',
     });
   });
   await page.getByRole('button', { name: /Play video/ }).click();
