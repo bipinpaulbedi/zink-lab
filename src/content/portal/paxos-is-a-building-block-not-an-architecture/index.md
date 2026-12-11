@@ -1,7 +1,7 @@
 ---
 type: concept
 title: "Paxos is a building block, not an architecture"
-description: "Design principles, trade-offs and practical applications in the construction of reliable and resilient distributed systems."
+description: "Paxos and Raft give a leader–follower model — but FoundationDB, Snowflake and Cloudflare all use consensus differently. How Paxos, leases, fencing tokens and quorum reads actually combine in production systems."
 stage: evolving
 created: 2026-12-06
 updated: 2026-12-11
