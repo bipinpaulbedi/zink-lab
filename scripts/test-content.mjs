@@ -128,7 +128,7 @@ try {
     entry(id, body);
     if (body.includes('src: ./cover.png'))
       cpSync(
-        'public/og-default.png',
+        'public/og-bipin-paul-bedi.png',
         join(root, 'src/content/portal', id, 'cover.png'),
       );
     const r = build();
@@ -184,7 +184,7 @@ try {
     ) + '\n![A sample body image](./cover.png)\n',
   );
   cpSync(
-    'public/og-default.png',
+    'public/og-bipin-paul-bedi.png',
     join(root, 'src/content/portal/verification-image/cover.png'),
   );
   succeeds();
