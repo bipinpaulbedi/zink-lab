@@ -4,7 +4,7 @@ title: "The Architect's Playbook: 9 Laws of Microservices Design"
 description: "Nine principles for designing scalable microservices, covering repositories, consistency, deployment, migration, communication, and monitoring."
 stage: evolving
 created: 2019-01-28
-updated: 2019-01-28
+updated: 2026-12-15
 epistemic: high, there are always exceptions but this is a good starting point
 topics: [frameworks]
 cover:
@@ -33,7 +33,7 @@ The most common dilemma that microservice brings into an architects plate is reg
 
 The mutual independence across multiple microservices is the core principle behind this architecture. Each service shall ideally implement its own data persistence and caching capabilities. The owner service defines the strategy to create, manipulate and consume service. The external services should not be entertaining data access directly but shall only pass through owner service interfaces only.
 
-The cross-cutting concerns such as security shall be abstracted to gateways such as azure API management, [ocelot](http://threemammals.com/ocelot). In certain scenarios, an aggregator microservice might be required from the client or as a server wrapper to avoid multiple dependency hell.
+The cross-cutting concerns such as security shall be abstracted to gateways such as azure API management, [ocelot](https://ocelot.readthedocs.io/en/latest/). In certain scenarios, an aggregator microservice might be required from the client or as a server wrapper to avoid multiple dependency hell.
 
 For a more complex front end, a small microservice shall be created for each unit of a user interface to process data and serve it to the client. This pattern is usually known as UI microservice or backend for front end design.
 

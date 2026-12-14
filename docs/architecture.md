@@ -963,7 +963,10 @@ jobs:
       - name: External links in entries
         uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
         with:
-          args: "'src/content/**/*.md'"
+          # This Snowflake article returns a Cloudflare challenge to link checkers.
+          args: >-
+            --exclude '^https://www[.]snowflake[.]com/en/blog/engineering/snowflake-distributed-query-execution-anchors/$'
+            'src/content/**/*.md'
       - run: npx playwright install --with-deps chromium
       - run: npx playwright test tests/live.spec.ts   # security headers on the production domain
         env:

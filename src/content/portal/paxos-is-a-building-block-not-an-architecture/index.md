@@ -4,7 +4,7 @@ title: "Paxos is a building block, not an architecture"
 description: "How FoundationDB, Snowflake and Cloudflare use consensus in production, and where Paxos, leases, fencing tokens and quorum reads fit."
 stage: evolving
 created: 2026-12-06
-updated: 2026-12-11
+updated: 2026-12-15
 topics: [technology]
 ---
 
@@ -274,11 +274,11 @@ function as_of(table, v):
 ```
 Snowflake tracks which micro-partitions belong to each table version. The table rows live in micro-partition files in object storage, which are written first and never altered.
 
-For the tables, Snowflake doesn't need consensus across petabytes of data. It uses FoundationDB transactions to maintain the relatively small amount of metadata that describes the data. The data itself, once it's written, doesn't change, so it only needs to be stored reliably. Snowflake's [2026 engineering post](https://www.snowflake.com/en/engineering-blog/snowflake-distributed-query-execution-anchors/) names FoundationDB as its metadata store, but also points out that strict consistency on its own doesn't solve the problem.
+For the tables, Snowflake doesn't need consensus across petabytes of data. It uses FoundationDB transactions to maintain the relatively small amount of metadata that describes the data. The data itself, once it's written, doesn't change, so it only needs to be stored reliably. Snowflake's [2026 engineering post](https://www.snowflake.com/en/blog/engineering/snowflake-distributed-query-execution-anchors/) names FoundationDB as its metadata store, but also points out that strict consistency on its own doesn't solve the problem.
 
 ### Execution Anchors: locking without relying on clocks
 
-A strongly consistent store ensures atomic transactions that are executed in a consistent order. The correct process for writing is still the application's responsibility. In May 2026, Snowflake explained [how they solved this](https://www.snowflake.com/en/engineering-blog/snowflake-distributed-query-execution-anchors/).
+A strongly consistent store ensures atomic transactions that are executed in a consistent order. The correct process for writing is still the application's responsibility. In May 2026, Snowflake explained [how they solved this](https://www.snowflake.com/en/blog/engineering/snowflake-distributed-query-execution-anchors/).
 
 In Snowflake, a Global Services instance would handle each query. Over time, with retries, crash recovery and async flushing, multiple paths could end up updating the same query metadata. Snowflake relied on convention, timeouts, and lifecycle to ensure only one instance wrote the metadata for a given query. In that older architecture, if those safeguards failed, two instances could finalise the same query, resulting in inconsistent or duplicated metadata.
 

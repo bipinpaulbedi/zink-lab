@@ -4,7 +4,7 @@ title: "Concurrency, the Actor Model, and \"Let It Crash\" in Elixir"
 description: "Explore concurrency, parallelism, and the Actor Model in Elixir, using lightweight processes, message passing, and supervision to build resilient systems."
 stage: evolving
 created: 2019-01-04
-updated: 2019-01-04
+updated: 2026-12-15
 topics: [technology]
 ---
 
@@ -118,7 +118,7 @@ defmodule HashIt do
 end
 ```
 
-The program can be started via start method and uses pseudo-variable **MODULE**, which evaluates to the name of the current module. The Process.register registers the pid as name :hashit. Moreover, instead of printing the hash value it now returns it to the sender, which helps in bi-directional communication. The carot ^ symbol in {:ok, ^ref, reply} denotes we want to match the value rather than binding it. The [pattern matching](https://elixir-lang.org/getting-started/pattern-matching.html) in elixir is used to match inside a data structure. Effectively we can now execute the HashIt module via
+The program can be started via start method and uses pseudo-variable **MODULE**, which evaluates to the name of the current module. The Process.register registers the pid as name :hashit. Moreover, instead of printing the hash value it now returns it to the sender, which helps in bi-directional communication. The carot ^ symbol in {:ok, ^ref, reply} denotes we want to match the value rather than binding it. The [pattern matching](https://elixir.hexdocs.pm/pattern-matching.html) in elixir is used to match inside a data structure. Effectively we can now execute the HashIt module via
 
 ```text
 :hashItMD5 |> HashIt.start([%{}, :md5])
@@ -259,4 +259,4 @@ Now use Node.Spwan to start worker or supervisors and use :global.register\_name
 
 For this explanatory purpose, we used dynamic atom naming above. However, naming dynamic processes with atoms is a terrible idea! If we use atoms, we would need to convert the name \(often received from an external client\) to atoms, and we should never convert user input to atoms. This is because atoms are not garbage collected. Once an atom is created, it is never reclaimed. Generating atoms from user input would mean the user can inject enough different names to exhaust our system memory!
 
-In practice, it is more likely you will reach the Erlang VM limit for the maximum number of atoms before you run out of memory, which will bring your system down regardless. Moreover, supervisor model used above can result in inconsistent naming convention across various modules and libraries. Thus elixir provides a standard protocol for defining, starting and maintaining workers using efficient bucketed methodology using [GenServer](https://elixir-lang.org/getting-started/mix-otp/genserver.html), providing standard call, cast and info method implementation for various operation.
+In practice, it is more likely you will reach the Erlang VM limit for the maximum number of atoms before you run out of memory, which will bring your system down regardless. Moreover, supervisor model used above can result in inconsistent naming convention across various modules and libraries. Thus elixir provides a standard protocol for defining, starting and maintaining workers using efficient bucketed methodology using [GenServer](https://elixir.hexdocs.pm/GenServer.html), providing standard call, cast and info method implementation for various operation.
